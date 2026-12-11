@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5367D9">
+<title>WesleyOS</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F7F8FA;--sf:#FFF;--tx:#20242C;--mu:#687181;--bd:#E6E9EF;--ac:#5367D9;--ok:#27845F;--wa:#A66A16;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111318;--sf:#1A1E25;--tx:#F2F4F7;--mu:#A4ACB8;--bd:#2B313B;--ac:#8494F0;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#111318;--sf:#1A1E25;--tx:#F2F4F7;--mu:#A4ACB8;--bd:#2B313B;--ac:#8494F0;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 Figtree,system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:28px;font-weight:800;margin:4px 0 2px}h2{font-size:18px;margin:24px 0 8px}p{margin:4px 0}.mu{color:var(--mu);font-size:14px}
+.box{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center}.row>.g{flex:1;min-width:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:12px;border:1px solid var(--bd);background:var(--sf);padding:0 14px;cursor:pointer}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);padding:8px 12px}
+textarea{min-height:110px}label{display:block;margin:10px 0 4px;font-weight:600;font-size:14px}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.chk{width:28px;height:28px;min-height:28px;padding:0;border-radius:50%;flex:none}.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.done .g{text-decoration:line-through;color:var(--mu)}
+.hero{display:flex;gap:16px;align-items:center}.fire{font-size:44px;line-height:1}
+.bar{height:8px;background:var(--bd);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);transition:width .18s}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--sf);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;font-size:12px;color:var(--mu);min-height:60px}nav button.on{color:var(--ac);font-weight:800}
+.tabs{display:flex;gap:6px;overflow-x:auto}.tabs button{flex:none;min-height:36px}.tabs .on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat b{display:block;font-size:22px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav" hidden></nav>
+<script>
+const K='wesleyos:v2',today=()=>new Date().toLocaleDateString('sv'),uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random());
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HAB=['Escovar os dentes 3x','Beber água','Calistenia','Corrida','Gelo no rosto de manhã','Cuidar da pele','Mewing','Duolingo','Minoxidil','Ajeitar sobrancelha (semanal)','Ler/estudar 20 min'];
+const CATS=['Quarto','Estudos','Projetos','Ideias de conteúdo','Objetivos'];
+const SEED=[['Organizar guarda-roupa','Quarto'],['Montar plano semanal','Objetivos'],['Descobrir corte de cabelo pelo formato do rosto','Objetivos'],['Treinar falar com confiança e olhar no rosto','Objetivos'],['Aprender a pôr limites','Objetivos'],['Ideia de micro SaaS que resolve um problema real','Projetos'],['Canal de IA resumindo séries e filmes em 1 minuto','Ideias de conteúdo'],['Serviço de assistência de informática com IA','Projetos'],['Montar lista de matérias','Estudos']];
+let S,tab='hoje',cat='Quarto';
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){S=null}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Não foi possível salvar neste navegador')}};
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),1800)}
+function applyTheme(){const t=S?.settings?.theme||'light';t==='system'?document.documentElement.removeAttribute('data-theme'):document.documentElement.dataset.theme=t}
+const day=d=>(S.days[d]??={h:[],w:0});
+const lvl=()=>({n:Math.floor(S.xp/100)+1,p:S.xp%100});
+function xp(n){S.xp=Math.max(0,S.xp+n)}
+function streak(){let n=0,d=new Date();if(!(S.days[today()]?.h.length))d.setDate(d.getDate()-1);
+ while(S.days[d.toLocaleDateString('sv')]?.h.length){n++;d.setDate(d.getDate()-1)}return n}
+
+/* ---------- Configuração inicial ---------- */
+function setup(){const p=S?.profile||{},on=S?.habits?.map(h=>h.name)||HAB.slice(0,9),mods=S?.mods||['corpo','diario','tarefas'];
+document.getElementById('nav').hidden=true;
+app.innerHTML=`<h1>Vamos configurar</h1><p class="mu">Leva um minuto. Tudo fica salvo só neste aparelho.</p>
+<form id="f"><div class="box"><h2>Você</h2>
+<label for="nm">Nome</label><input id="nm" value="${esc(p.name||'Wesley')}">
+<div class="grid"><div><label for="ag">Idade</label><input id="ag" type="number" inputmode="numeric" value="${esc(p.age||'')}"></div>
+<div><label for="sx">Sexo</label><select id="sx"><option value="m">Masculino</option><option value="f"${p.sex==='f'?' selected':''}>Feminino</option></select></div>
+<div><label for="kg">Peso (kg)</label><input id="kg" type="number" step="0.1" inputmode="decimal" value="${esc(p.kg||'')}"></div>
+<div><label for="cm">Altura (cm)</label><input id="cm" type="number" inputmode="numeric" value="${esc(p.cm||'')}"></div></div>
+<label for="at">Nível de atividade</label><select id="at">${[['1.2','Sedentário'],['1.375','Levemente ativo'],['1.55','Moderado'],['1.725','Alto']].map(([v,t])=>`<option value="${v}"${p.act==v?' selected':''}>${t}</option>`).join('')}</select>
+<label for="dt">Preferência de dieta</label><select id="dt">${['Sem restrição','Cetogênica','Vegana','Vegetariana','Ovolactovegetariana'].map(t=>`<option${p.diet===t?' selected':''}>${t}</option>`).join('')}</select></div>
+<div class="box"><h2>Estrutura</h2>
+<label for="ed">Férias até</label><input id="ed" type="date" value="${esc(p.end||'2027-02-28')}">
+<label for="wg">Meta de água (copos por dia)</label><input id="wg" type="number" inputmode="numeric" value="${esc(p.water||8)}">
+<label>Módulos</label>${[['tarefas','Tarefas e projetos'],['diario','Diário'],['corpo','Corpo e dieta']].map(([v,t])=>`<div class="row"><input type="checkbox" style="width:24px" name="m" value="${v}"${mods.includes(v)?' checked':''} id="m${v}"><label for="m${v}" style="margin:0">${t}</label></div>`).join('')}
+<label>Hábitos diários</label>${HAB.map((h,i)=>`<div class="row"><input type="checkbox" style="width:24px" name="h" value="${esc(h)}"${on.includes(h)?' checked':''} id="h${i}"><label for="h${i}" style="margin:0;font-weight:400">${esc(h)}</label></div>`).join('')}</div>
+<button class="p" style="width:100%">Salvar e começar</button></form>`;
+f.onsubmit=e=>{e.preventDefault();const v=id=>document.getElementById(id).value;
+ const names=[...f.querySelectorAll('[name=h]:checked')].map(x=>x.value);
+ const old=S?.habits||[];
+ S={xp:0,days:{},tasks:SEED.map(([t,c])=>({id:uid(),t,c,done:false,due:today()})),diary:{},weights:[],settings:{theme:'light'},...S,
+  profile:{name:v('nm'),age:+v('ag'),sex:v('sx'),kg:+v('kg'),cm:+v('cm'),act:v('at'),diet:v('dt'),end:v('ed'),water:+v('wg')||8},
+  mods:[...f.querySelectorAll('[name=m]:checked')].map(x=>x.value),
+  habits:names.map(n=>old.find(h=>h.name===n)||{id:uid(),name:n})};
+ if(+v('kg')&&!S.weights.some(w=>w.d===today()))S.weights.push({d:today(),kg:+v('kg')});
+ save();applyTheme();tab='hoje';render()}}
+
+/* ---------- Telas ---------- */
+const V={
+hoje(){const d=day(today()),L=lvl(),st=streak(),hs=S.habits,pend=S.tasks.filter(t=>!t.done&&t.due<=today()),
+ end=Math.max(0,Math.ceil((new Date(S.profile.end)-new Date(today()))/864e5));
+ return `<p class="mu">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><h1>Olá, ${esc(S.profile.name)}</h1>
+ <div class="box hero"><div class="fire" aria-hidden="true">${st?'🔥':'🪵'}</div><div class="g" style="flex:1"><b>${st} ${st===1?'dia':'dias'} de ofensiva</b>
+ <p class="mu">${d.h.length?'Fogo aceso hoje.':'Conclua um hábito para acender o fogo de hoje.'}</p>
+ <p class="mu">Nível ${L.n} · ${L.p}/100 XP</p><div class="bar"><i style="width:${L.p}%"></i></div></div></div>
+ <div class="grid"><div class="box stat"><b>${d.h.length}/${hs.length}</b><span class="mu">hábitos hoje</span></div><div class="box stat"><b>${end}</b><span class="mu">dias de férias</span></div></div>
+ <div class="box"><div class="row"><div class="g"><b>Água</b><p class="mu">${d.w} de ${S.profile.water} copos</p></div><button data-a="w-">−</button><button class="p" data-a="w+" aria-label="Adicionar copo">+ copo</button></div></div>
+ <h2>Hábitos</h2>${hs.length?hs.map(h=>{const on=d.h.includes(h.id);return `<div class="box row ${on?'done':''}"><button class="chk ${on?'on':''}" data-a="hab" data-id="${h.id}" aria-label="Marcar ${esc(h.name)}">${on?'✓':''}</button><div class="g">${esc(h.name)}</div></div>`}).join(''):'<p class="mu">Nenhum hábito. Escolha alguns em Configurar.</p>'}
+ ${S.mods.includes('tarefas')?`<h2>Para hoje</h2>${pend.length?pend.slice(0,5).map(taskRow).join(''):'<p class="mu">Nada pendente para hoje.</p>'}`:''}`},
+tarefas(){const ts=S.tasks.filter(t=>t.c===cat).sort((a,b)=>a.done-b.done||a.due.localeCompare(b.due));
+ return `<h1>Tarefas</h1><div class="tabs">${CATS.map(c=>`<button class="${c===cat?'on':''}" data-a="cat" data-id="${c}">${c}</button>`).join('')}</div>
+ <form id="nt" class="row" style="margin:12px 0"><input class="g" id="tt" placeholder="Nova tarefa em ${cat}" aria-label="Nova tarefa"><button class="p">Adicionar</button></form>
+ ${ts.length?ts.map(taskRow).join(''):'<p class="mu">Nada aqui ainda. Adicione a primeira tarefa acima.</p>'}`},
+diario(){const e=S.diary[today()]||{},list=Object.keys(S.diary).sort().reverse().filter(k=>k!==today()).slice(0,20);
+ return `<h1>Diário</h1><form id="df" class="box"><label>Como foi o dia?</label><div class="row">${['😞','😕','😐','🙂','😄'].map((m,i)=>`<label style="margin:0;flex:1;text-align:center;font-size:26px"><input type="radio" name="md" value="${i}" style="width:auto;min-height:0"${e.m==i?' checked':''}> ${m}</label>`).join('')}</div>
+ <label for="dx">O que aconteceu</label><textarea id="dx">${esc(e.t)}</textarea>
+ <label for="di">Imprevistos</label><input id="di" value="${esc(e.i)}">
+ <label for="dg">Uma coisa pela qual sou grato</label><input id="dg" value="${esc(e.g)}">
+ <button class="p" style="width:100%;margin-top:12px">Salvar entrada de hoje</button></form>
+ <h2>Entradas anteriores</h2>${list.length?list.map(k=>{const x=S.diary[k];return `<div class="box"><b>${new Date(k+'T12:00').toLocaleDateString('pt-BR')} ${['😞','😕','😐','🙂','😄'][x.m]??''}</b><p>${esc(x.t)}</p>${x.i?`<p class="mu">Imprevistos: ${esc(x.i)}</p>`:''}</div>`}).join(''):'<p class="mu">As entradas dos dias anteriores aparecem aqui.</p>'}`},
+corpo(){const p=S.profile,kg=S.weights.at(-1)?.kg||p.kg;let calc='<p class="mu">Preencha idade, peso e altura em Configurar para ver o cálculo.</p>';
+ if(p.age&&kg&&p.cm){const tmb=10*kg+6.25*p.cm-5*p.age+(p.sex==='f'?-161:5),man=Math.round(tmb*p.act),
+  inch=Math.max(0,(p.cm-152.4)/2.54),ide=((p.sex==='f'?45.5:50)+2.3*inch).toFixed(1);
+  calc=`<div class="grid"><div class="stat"><b>${Math.round(tmb)}</b><span class="mu">TMB (kcal)</span></div><div class="stat"><b>${man}</b><span class="mu">manutenção/dia</span></div>
+  <div class="stat"><b>${man*7}</b><span class="mu">kcal/semana</span></div><div class="stat"><b>${ide} kg</b><span class="mu">peso de referência (Devine)</span></div></div>
+  <h2>Macros por dia</h2><p>Proteína ${Math.round(man*.35/4)} g · Carboidrato ${Math.round(man*.4/4)} g · Gordura ${Math.round(man*.25/9)} g</p>
+  <p class="mu">Dieta: ${esc(p.diet)}. Estimativas gerais de Mifflin–St Jeor; para um plano individual, procure um nutricionista.</p>`}
+ return `<h1>Corpo e dieta</h1><div class="box">${calc}</div><h2>Registro de peso</h2>
+ <form id="wf" class="row"><input class="g" id="wk" type="number" step="0.1" inputmode="decimal" placeholder="Peso de hoje (kg)" aria-label="Peso de hoje"><button class="p">Registrar</button></form>
+ ${S.weights.slice().reverse().slice(0,15).map(w=>`<div class="box row"><div class="g">${new Date(w.d+'T12:00').toLocaleDateString('pt-BR')}</div><b>${w.kg} kg</b></div>`).join('')}`},
+mais(){return `<h1>Ajustes</h1><div class="box"><label for="th">Tema</label><select id="th">${[['light','Claro'],['dark','Escuro'],['system','Do sistema']].map(([v,t])=>`<option value="${v}"${S.settings.theme===v?' selected':''}>${t}</option>`).join('')}</select></div>
+ <div class="box"><button style="width:100%" data-a="setup">Refazer configuração inicial</button></div>
+ <div class="box"><p class="mu">Backup dos seus dados em JSON.</p><div class="row" style="margin-top:8px"><button class="g" data-a="exp">Copiar backup</button><button class="g" data-a="imp">Colar backup</button></div>
+ <textarea id="bk" aria-label="Backup" style="margin-top:8px" placeholder="O backup aparece aqui. Para importar, cole e toque em Colar backup."></textarea></div>
+ <div class="box"><button style="width:100%;color:#C2413B" data-a="reset">Apagar todos os dados</button></div>`}};
+function taskRow(t){return `<div class="box ${t.done?'done':''}"><div class="row"><button class="chk ${t.done?'on':''}" data-a="tk" data-id="${t.id}" aria-label="Concluir ${esc(t.t)}">${t.done?'✓':''}</button><div class="g">${esc(t.t)}<p class="mu">${t.c} · ${new Date(t.due+'T12:00').toLocaleDateString('pt-BR')}</p></div></div>
+ ${t.done?'':`<div class="row" style="margin-top:8px"><button class="g" data-a="adiar" data-id="${t.id}">Adiar 1 dia</button><button class="g" data-a="div" data-id="${t.id}">Dividir</button><button data-a="del" data-id="${t.id}" aria-label="Excluir">🗑</button></div>`}</div>`}
+
+function render(){applyTheme();if(!S?.profile)return setup();
+ const tabs=[['hoje','Hoje'],...S.mods.includes('tarefas')?[['tarefas','Tarefas']]:[],...S.mods.includes('diario')?[['diario','Diário']]:[],...S.mods.includes('corpo')?[['corpo','Corpo']]:[],['mais','Ajustes']];
+ if(!tabs.some(t=>t[0]===tab))tab='hoje';
+ nav.hidden=false;nav.innerHTML=tabs.map(([k,t])=>`<button class="${k===tab?'on':''}" data-tab="${k}">${t}</button>`).join('');
+ app.innerHTML=V[tab]();bind()}
+
+function bind(){
+ const nt=document.getElementById('nt');if(nt)nt.onsubmit=e=>{e.preventDefault();const v=tt.value.trim();if(!v)return;S.tasks.push({id:uid(),t:v,c:cat,done:false,due:today()});save();render()};
+ const df=document.getElementById('df');if(df)df.onsubmit=e=>{e.preventDefault();const first=!S.diary[today()];
+  S.diary[today()]={m:+(df.querySelector('[name=md]:checked')?.value??2),t:dx.value,i:di.value,g:dg.value};if(first)xp(15);save();toast(first?'Entrada salva · +15 XP':'Entrada atualizada');render()};
+ const wf=document.getElementById('wf');if(wf)wf.onsubmit=e=>{e.preventDefault();const k=+wk.value;if(!k)return;S.weights=S.weights.filter(w=>w.d!==today());S.weights.push({d:today(),kg:k});save();render()};
+ const th=document.getElementById('th');if(th)th.onchange=()=>{S.settings.theme=th.value;save();applyTheme()}}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S?.profile)return;
+ if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
+ const a=b.dataset.a,id=b.dataset.id,t=S.tasks?.find(x=>x.id===id),d=day(today());
+ if(a==='hab'){const i=d.h.indexOf(id);i<0?(d.h.push(id),xp(10)):(d.h.splice(i,1),xp(-10))}
+ else if(a==='w+')d.w++;else if(a==='w-')d.w=Math.max(0,d.w-1);
+ else if(a==='cat')cat=id;
+ else if(a==='tk'){t.done=!t.done;xp(t.done?20:-20);if(t.done)toast('Concluída · +20 XP')}
+ else if(a==='adiar'){const n=new Date(t.due+'T12:00');n.setDate(n.getDate()+1);t.due=n.toLocaleDateString('sv');toast('Adiada para amanhã')}
+ else if(a==='div'){const p=prompt('Primeiro passo menor desta tarefa:');if(!p?.trim())return;S.tasks.push({id:uid(),t:p.trim(),c:t.c,done:false,due:today()});t.t+=' (continuação)'}
+ else if(a==='del'){if(!confirm('Excluir esta tarefa?'))return;S.tasks=S.tasks.filter(x=>x!==t)}
+ else if(a==='setup')return setup();
+ else if(a==='exp'){bk.value=JSON.stringify(S);navigator.clipboard?.writeText(bk.value).then(()=>toast('Backup copiado'),()=>toast('Backup gerado abaixo'));return}
+ else if(a==='imp'){try{const n=JSON.parse(bk.value);if(!n.profile||!Array.isArray(n.tasks))throw 0;if(!confirm('Substituir os dados atuais pelo backup?'))return;S=n}catch(_){return toast('Backup inválido')}}
+ else if(a==='reset'){if(!confirm('Apagar todos os dados deste aparelho?'))return;localStorage.removeItem(K);S=null}
+ else return;
+ save();render()});
+render();
+</script>
+</body>
+</html>
